@@ -133,7 +133,7 @@ const SignatureText: React.FC = () => (
     style={{
       position: 'absolute',
       left: 72,
-      top: 575,
+      top: 562, // 15px clear above the signature rule at 617px
       width: 164,
       height: 40,
       fontFamily: "'Dancing Script', 'Caveat', 'Brush Script MT', cursive",
@@ -215,6 +215,12 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
 
   const certTitle = getCertificateTitle(data.certificateType)
   const displayName = data.name.trim()
+  // ~26 characters fit the 780px name box at 52px; shrink longer names so they
+  // stay inside the border instead of being clipped.
+  const nameFontSize =
+    displayName.length <= 26
+      ? 52
+      : Math.max(28, Math.floor((52 * 26) / displayName.length))
   const role = data.role.trim()
   const certType = getCertificateTypeLabel(data.certificateType)
   const teamPart = data.teamName ? ` in the ${data.teamName} Team` : ''
@@ -338,8 +344,8 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 1142,
                   height: 657,
-                  left: 'calc(50% - 1142px/2)',
-                  top: 'calc(50% - 657px/2)',
+                  left: 39, // (1220 - 1142) / 2 — numeric: html2canvas mis-resolves calc()
+                  top: 40, // (737 - 657) / 2
                   border: '3px solid #CEFE00',
                   pointerEvents: 'none',
                   zIndex: 3,
@@ -453,7 +459,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 940,
                   height: 57,
-                  left: 'calc(50% - 940px/2)',
+                  left: 140, // (1220 - 940) / 2
                   top: 172,
                   fontFamily: "'Roboto Slab', serif",
                   fontStyle: 'normal',
@@ -476,7 +482,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 784,
                   height: 22,
-                  left: 'calc(50% - 784px/2)',
+                  left: 218, // (1220 - 784) / 2
                   top: 273,
                   fontFamily: "'Roboto', sans-serif",
                   fontStyle: 'normal',
@@ -497,18 +503,19 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 780,
                   height: 62,
-                  left: 'calc(50% - 780px/2)',
+                  left: 220, // (1220 - 780) / 2
                   top: 311,
                   fontFamily: "'Zilla Slab', Georgia, serif",
                   fontStyle: 'italic',
                   fontWeight: 400,
-                  fontSize: 52,
-                  lineHeight: '120%',
+                  fontSize: nameFontSize,
+                  // Pixel line-height and no overflow clipping: html2canvas
+                  // places the baseline differently from the browser, and
+                  // with overflow: hidden it cut the name in half in the PDF.
+                  lineHeight: '62px',
                   textAlign: 'center',
                   color: '#535353',
                   whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
                   zIndex: 10,
                 }}
               >
@@ -521,7 +528,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 790,
                   height: 22,
-                  left: 'calc(50% - 790px/2)',
+                  left: 215, // (1220 - 790) / 2
                   top: 389,
                   fontFamily: "'Roboto', sans-serif",
                   fontStyle: 'normal',
@@ -542,7 +549,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 790,
                   height: 48,
-                  left: 'calc(50% - 790px/2)',
+                  left: 215, // (1220 - 790) / 2
                   top: 411,
                   fontFamily: "'Roboto', sans-serif",
                   fontStyle: 'normal',
@@ -565,7 +572,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   position: 'absolute',
                   width: 790,
                   height: 66,
-                  left: 'calc(50% - 790px/2)',
+                  left: 215, // (1220 - 790) / 2
                   top: 465,
                   fontFamily: "'Roboto', sans-serif",
                   fontStyle: 'normal',
@@ -583,7 +590,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                 meaningful contribution you have made to our mission.
               </div>
 
-              {/* Director signature (left: 72px, top: 575px, width: 164px, height: 40px) */}
+              {/* Director signature (left: 72px, top: 562px, width: 164px, height: 40px) */}
               <SignatureText />
 
               {/* Signature rule (left: 71px, top: 617px, width: 180px, height: 1.5px, background: #555555) */}
