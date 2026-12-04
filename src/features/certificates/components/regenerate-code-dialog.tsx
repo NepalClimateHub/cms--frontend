@@ -12,6 +12,7 @@ import {
   AdminCertificateResponse,
 } from '@/query/certificates/use-certificates'
 import { RefreshCw, Copy, Check, AlertTriangle, Printer, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface RegenerateCodeDialogProps {
   open: boolean
@@ -34,27 +35,46 @@ export const RegenerateCodeDialog: React.FC<RegenerateCodeDialogProps> = ({
 
   const handleRegenerate = () => {
     regenerateMutation.mutate(certificate.id, {
-      onSuccess: (res: any) => {
+      onSuccess: (res) => {
         setNewCode(res.data.verificationCode)
       },
     })
   }
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!newCode) return
-    navigator.clipboard.writeText(newCode)
-    setHasCopied(true)
-    setTimeout(() => setHasCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(newCode)
+      setHasCopied(true)
+      setTimeout(() => setHasCopied(false), 2000)
+    } catch {
+      toast.error('Could not copy to clipboard. Please select and copy the code manually.')
+    }
   }
 
   const handleClose = () => {
     setNewCode(null)
+    setHasCopied(false)
     onOpenChange(false)
   }
 
+  // After a new code is generated, only explicit buttons may close the dialog
+  const preventCloseAfterRegenerate = (e: Event) => {
+    if (newCode) e.preventDefault()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='max-w-md'>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !regenerateMutation.isPending) handleClose()
+      }}
+    >
+      <DialogContent
+        className='max-w-md'
+        onInteractOutside={preventCloseAfterRegenerate}
+        onEscapeKeyDown={preventCloseAfterRegenerate}
+      >
         {!newCode ? (
           <>
             <DialogHeader>

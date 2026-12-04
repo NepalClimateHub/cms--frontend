@@ -1,7 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { client } from '@/api/client.gen'
 import { Meta } from '@/schemas/shared'
 import { toast } from 'sonner'
+import { parseError } from '@/utils/parse-error'
 
 export interface PublicCertificateDetails {
   certificateNumber: string
@@ -69,53 +75,58 @@ export interface CreateCertificatePayload {
   issuedAt?: string
 }
 
+const GENERIC_PARSE_ERROR = 'An unexpected error occurred. Please try again.'
+
+/**
+ * The backend wraps errors as `{ error: { statusCode, message, ... } }` and the
+ * hey-api client surfaces that body as `result.error` (without throwing).
+ * Extract the server message, falling back to a context-specific one.
+ */
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (!error || typeof error !== 'object') return fallback
+  const message = parseError(error)
+  return message && message !== GENERIC_PARSE_ERROR ? message : fallback
+}
+
+const VERIFY_UNAVAILABLE_MESSAGE =
+  'We could not verify the certificate right now. Please try again later.'
+
 export const useVerifyCertificate = () => {
   return useMutation({
     mutationFn: async (code: string): Promise<PublicVerificationResponse> => {
-      try {
-        const response = await client.post({
+      const result = await client
+        .post({
           url: '/api/v1/public/certificates/verify',
           body: { code },
         })
+        .catch(() => {
+          // fetch() only rejects on network failures (offline, DNS, CORS)
+          throw new Error(
+            "We couldn't connect to the verification server. Please check your connection and try again."
+          )
+        })
 
-        const data = response.data as any
+      const httpStatus = result.response?.status
 
-        // If the client library surfaced an error object instead of throwing
-        if (response.error) {
-          const httpStatus = (response.error as any)?.status ?? (response.error as any)?.statusCode
-          if (httpStatus === 404 || httpStatus === 400) {
-            return { valid: false, status: 'NOT_FOUND', message: 'Certificate not found.' }
-          }
-          throw new Error((response.error as any)?.message || 'Verification failed. Please try again.')
-        }
-
-        // Guard: if the response body doesn't look like a PublicVerificationResponse
-        // (e.g. the server returned a generic error envelope), treat it as not-found.
-        if (data === null || data === undefined || typeof data.valid !== 'boolean') {
-          return { valid: false, status: 'NOT_FOUND', message: 'Certificate not found.' }
-        }
-
-        return data as PublicVerificationResponse
-      } catch (err: any) {
-        // HTTP 404 / 400 → "not found" response (not a thrown error)
-        const httpStatus =
-          err?.response?.status ??
-          err?.status ??
-          err?.response?.data?.statusCode ??
-          err?.statusCode
-
+      if (result.error) {
+        // 404 = no record for this code, 400 = malformed code. Both mean the
+        // submitted code does not identify a certificate. (No `message`: the
+        // UI uses its presence to tell "no record" from "record not valid".)
         if (httpStatus === 404 || httpStatus === 400) {
-          return { valid: false, status: 'NOT_FOUND', message: 'Certificate not found.' }
+          return { valid: false, status: 'NOT_FOUND' }
         }
-
-        // Network / server error → throw so onError fires
-        const message =
-          err?.response?.data?.message ||
-          err?.error?.message ||
-          err?.message ||
-          'We could not verify the certificate right now. Please try again later.'
-        throw new Error(message)
+        throw new Error(getApiErrorMessage(result.error, VERIFY_UNAVAILABLE_MESSAGE))
       }
+
+      const data = result.data as PublicVerificationResponse | undefined
+      // A body that isn't a verification response (e.g. an HTML page served
+      // because the API URL is misconfigured) is a server problem, not proof
+      // that the certificate doesn't exist.
+      if (!data || typeof data.valid !== 'boolean') {
+        throw new Error(VERIFY_UNAVAILABLE_MESSAGE)
+      }
+
+      return data
     },
   })
 }
@@ -123,15 +134,14 @@ export const useVerifyCertificate = () => {
 export const useGetCertificates = (params: Record<string, unknown>) => {
   return useQuery({
     queryKey: ['certificates', params],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await client.get({
         url: '/api/v1/admin/certificates',
         query: params,
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message || 'Failed to fetch certificates'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to fetch certificates'))
       }
       return (
         (response.data as {
@@ -151,9 +161,7 @@ export const useGetCertificate = (id: string, enabled: boolean = true) => {
         url: `/api/v1/admin/certificates/${id}`,
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message || 'Failed to fetch certificate'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to fetch certificate'))
       }
       return response.data as { data: AdminCertificateResponse }
     },
@@ -171,9 +179,7 @@ export const useCreateCertificate = () => {
         body: data,
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message || 'Failed to create certificate'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to create certificate'))
       }
       return response.data as { data: AdminCertificateResponse }
     },
@@ -196,10 +202,7 @@ export const useRegenerateCertificateCode = () => {
         url: `/api/v1/admin/certificates/${id}/regenerate-code`,
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message ||
-            'Failed to regenerate verification code'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to regenerate verification code'))
       }
       return response.data as {
         data: {
@@ -230,9 +233,7 @@ export const useRevokeCertificate = () => {
         body: { reason },
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message || 'Failed to revoke certificate'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to revoke certificate'))
       }
       return response.data as { data: AdminCertificateResponse }
     },
@@ -255,10 +256,7 @@ export const useGetCertificateLogs = (id: string, enabled: boolean = true) => {
         url: `/api/v1/admin/certificates/${id}/logs`,
       })
       if (response.error) {
-        throw new Error(
-          (response.error as any)?.message ||
-            'Failed to fetch certificate logs'
-        )
+        throw new Error(getApiErrorMessage(response.error, 'Failed to fetch certificate logs'))
       }
       return (
         (response.data as { data: CertificateLog[] }) ?? { data: [] }
