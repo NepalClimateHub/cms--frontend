@@ -92,9 +92,12 @@ export const VerificationLogsDialog: React.FC<VerificationLogsDialogProps> = ({
               <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
                 {logs.map((log) => (
                   <tr key={log.id} className='hover:bg-slate-50/50 dark:hover:bg-slate-800/40'>
-                    <td className='p-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300 flex items-center gap-1.5'>
-                      <Clock className='h-3 w-3 text-slate-400' />
-                      {new Date(log.requestedAt).toLocaleString()}
+                    <td className='p-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300'>
+                      {/* flex on a <td> breaks table layout; wrap instead */}
+                      <span className='inline-flex items-center gap-1.5'>
+                        <Clock className='h-3 w-3 text-slate-400' />
+                        {new Date(log.requestedAt).toLocaleString()}
+                      </span>
                     </td>
                     <td className='p-2.5 whitespace-nowrap'>{getResultBadge(log.result)}</td>
                     <td className='p-2.5 font-mono text-[11px] text-slate-500'>

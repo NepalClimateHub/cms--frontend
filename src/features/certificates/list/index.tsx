@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { getRoleFromToken } from '@/utils/jwt.util'
 import { useAuthStore } from '@/stores/authStore'
 import {
@@ -39,7 +39,10 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
+import { formatCertificateDate } from '../certificate-utils'
 import { IssueCertificateDialog } from '../components/issue-certificate-dialog'
 import {
   CertificatePreviewDialog,
@@ -49,6 +52,8 @@ import { RevokeCertificateDialog } from '../components/revoke-certificate-dialog
 import { RegenerateCodeDialog } from '../components/regenerate-code-dialog'
 import { VerificationLogsDialog } from '../components/verification-logs-dialog'
 
+const PAGE_SIZE = 20
+
 export default function CertificateList() {
   const authUser = useAuthStore((s) => s.user)
   const canIssueCertificates =
@@ -56,10 +61,32 @@ export default function CertificateList() {
     authUser?.isSuperAdmin === true ||
     getRoleFromToken() === 'SUPER_ADMIN'
   const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [typeFilter, setTypeFilter] = useState('ALL')
-  const [page] = useState(0)
-  const pageSize = 50
+  const [page, setPage] = useState(0)
+  const pageSize = PAGE_SIZE
+
+  // Debounce search so we don't fire a request on every keystroke. Filter
+  // changes reset to the first page in the same update, so no request is made
+  // for the old page with the new filter.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim())
+      setPage(0)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchTerm])
+
+  const handleStatusFilterChange = (value: string) => {
+    setStatusFilter(value)
+    setPage(0)
+  }
+
+  const handleTypeFilterChange = (value: string) => {
+    setTypeFilter(value)
+    setPage(0)
+  }
 
   // Modals state
   const [isIssueOpen, setIsIssueOpen] = useState(false)
@@ -75,10 +102,16 @@ export default function CertificateList() {
     useState<AdminCertificateResponse | null>(null)
   const [isLogsOpen, setIsLogsOpen] = useState(false)
 
-  const { data: certResponse, isLoading } = useGetCertificates({
+  const {
+    data: certResponse,
+    isLoading,
+    isError,
+    error,
+    isPlaceholderData,
+  } = useGetCertificates({
     offset: page * pageSize,
     limit: pageSize,
-    search: searchTerm || undefined,
+    search: debouncedSearch || undefined,
     status: statusFilter !== 'ALL' ? statusFilter : undefined,
     certificateType: typeFilter !== 'ALL' ? typeFilter : undefined,
   })
@@ -88,18 +121,28 @@ export default function CertificateList() {
   }, [certResponse?.data])
 
   const totalCount = certResponse?.meta?.count || 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+  const rangeStart = totalCount === 0 ? 0 : page * pageSize + 1
+  const rangeEnd = Math.min(totalCount, (page + 1) * pageSize)
 
-  // Summary Metrics
+  // Summary metrics come from server-side counts (limit: 1 → only meta.count
+  // is used), so they cover all certificates, not just the current page.
+  const { data: allCount } = useGetCertificates({ limit: 1, offset: 0 })
+  const { data: activeCount } = useGetCertificates({ limit: 1, offset: 0, status: 'ACTIVE' })
+  const { data: revokedCount } = useGetCertificates({ limit: 1, offset: 0, status: 'REVOKED' })
+
   const stats = useMemo(() => {
-    const total = totalCount
-    const active = certificates.filter((c) => c.status === 'ACTIVE').length
-    const revoked = certificates.filter((c) => c.status === 'REVOKED').length
-    const totalVerifications = certificates.reduce(
+    const pageVerifications = certificates.reduce(
       (sum, c) => sum + (c.verificationCount || 0),
       0,
     )
-    return { total, active, revoked, totalVerifications }
-  }, [certificates, totalCount])
+    return {
+      total: allCount?.meta?.count ?? 0,
+      active: activeCount?.meta?.count ?? 0,
+      revoked: revokedCount?.meta?.count ?? 0,
+      pageVerifications,
+    }
+  }, [certificates, allCount, activeCount, revokedCount])
 
   const handlePreview = (cert: AdminCertificateResponse, rawToken?: string) => {
     setPreviewData({
@@ -190,9 +233,11 @@ export default function CertificateList() {
             <ShieldCheck className='h-5 w-5' />
           </div>
           <div>
-            <div className='text-xs text-slate-500 font-medium'>Verification Checks</div>
+            <div className='text-xs text-slate-500 font-medium'>
+              Verification Checks (this page)
+            </div>
             <div className='text-xl font-bold text-slate-900 dark:text-slate-100'>
-              {stats.totalVerifications}
+              {stats.pageVerifications}
             </div>
           </div>
         </div>
@@ -211,7 +256,7 @@ export default function CertificateList() {
         </div>
 
         <div className='flex items-center gap-2 w-full sm:w-auto'>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
             <SelectTrigger className='w-[130px] h-10 text-xs'>
               <SelectValue placeholder='Status' />
             </SelectTrigger>
@@ -219,10 +264,11 @@ export default function CertificateList() {
               <SelectItem value='ALL'>All Statuses</SelectItem>
               <SelectItem value='ACTIVE'>Active</SelectItem>
               <SelectItem value='REVOKED'>Revoked</SelectItem>
+              <SelectItem value='EXPIRED'>Expired</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
             <SelectTrigger className='w-[150px] h-10 text-xs'>
               <SelectValue placeholder='Certificate Type' />
             </SelectTrigger>
@@ -261,6 +307,12 @@ export default function CertificateList() {
                 <tr>
                   <td colSpan={10} className='p-8 text-center text-slate-400'>
                     Loading certificates...
+                  </td>
+                </tr>
+              ) : isError ? (
+                <tr>
+                  <td colSpan={10} className='p-8 text-center text-red-600'>
+                    {error?.message || 'Failed to load certificates.'}
                   </td>
                 </tr>
               ) : certificates.length === 0 ? (
@@ -323,17 +375,24 @@ export default function CertificateList() {
                         >
                           ACTIVE
                         </Badge>
-                      ) : (
+                      ) : cert.status === 'REVOKED' ? (
                         <Badge
                           variant='outline'
                           className='bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border-red-300 dark:border-red-800'
                         >
                           REVOKED
                         </Badge>
+                      ) : (
+                        <Badge
+                          variant='outline'
+                          className='bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                        >
+                          {cert.status}
+                        </Badge>
                       )}
                     </td>
                     <td className='p-3.5 text-slate-500 whitespace-nowrap'>
-                      {new Date(cert.issuedAt).toLocaleDateString()}
+                      {formatCertificateDate(cert.issuedAt)}
                     </td>
                     <td className='p-3.5 text-center font-mono font-medium'>
                       {cert.verificationCount}
@@ -367,7 +426,7 @@ export default function CertificateList() {
                               const verifyUrl = cert.verificationCode
                                 ? `/verify?code=${encodeURIComponent(cert.verificationCode)}`
                                 : `/verify`
-                              window.open(verifyUrl, '_blank')
+                              window.open(verifyUrl, '_blank', 'noopener,noreferrer')
                             }}
                             className='gap-2 cursor-pointer'
                           >
@@ -420,6 +479,39 @@ export default function CertificateList() {
             </tbody>
           </table>
         </div>
+
+        {totalCount > 0 && (
+          <div className='flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500'>
+            <span>
+              Showing {rangeStart}–{rangeEnd} of {totalCount}
+            </span>
+            <div className='flex items-center gap-2'>
+              <Button
+                variant='outline'
+                size='sm'
+                className='h-8'
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0 || isPlaceholderData}
+              >
+                <ChevronLeft className='h-4 w-4' />
+                Previous
+              </Button>
+              <span>
+                Page {page + 1} of {totalPages}
+              </span>
+              <Button
+                variant='outline'
+                size='sm'
+                className='h-8'
+                onClick={() => setPage((p) => p + 1)}
+                disabled={page + 1 >= totalPages || isPlaceholderData}
+              >
+                Next
+                <ChevronRight className='h-4 w-4' />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Dialogs */}

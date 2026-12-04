@@ -3,6 +3,7 @@ import {
   useVerifyCertificate,
   PublicVerificationResponse,
 } from '@/query/certificates/use-certificates'
+import { formatCertificateDate } from '@/features/certificates/certificate-utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/ui/shadcn/avatar'
 import { Badge } from '@/ui/shadcn/badge'
 import { Button } from '@/ui/shadcn/button'
@@ -31,7 +32,7 @@ type VerifyState =
   | { kind: 'loading' }
   | { kind: 'success'; data: PublicVerificationResponse }
   | { kind: 'revoked'; message?: string }
-  | { kind: 'not_found'; submittedCode: string }
+  | { kind: 'not_found'; submittedCode: string; recordExists: boolean }
   | { kind: 'api_error'; message: string }
 
 interface VerifyPageProps {
@@ -50,7 +51,10 @@ export default function CertificateVerificationPage({
   const executeVerification = (codeToVerify: string) => {
     const cleanCode = codeToVerify.trim().toUpperCase()
     if (!cleanCode) {
-      setState({ kind: 'api_error', message: 'Please enter a valid verification code.' })
+      setState({
+        kind: 'api_error',
+        message: 'Please enter a valid verification code.',
+      })
       return
     }
 
@@ -58,23 +62,25 @@ export default function CertificateVerificationPage({
 
     verifyMutation.mutate(cleanCode, {
       onSuccess: (data) => {
-        // Guard against unexpected API response shapes
-        if (!data || typeof data.valid !== 'boolean') {
-          setState({ kind: 'not_found', submittedCode: cleanCode })
-          return
-        }
         if (data.valid && data.certificate) {
           setState({ kind: 'success', data })
         } else if (data.status === 'REVOKED') {
           setState({ kind: 'revoked', message: data.message })
         } else {
-          setState({ kind: 'not_found', submittedCode: cleanCode })
+          // A 200 response with valid=false (e.g. an EXPIRED certificate)
+          // carries a message: a record exists but is no longer valid.
+          // HTTP 404/400 (no record matched) comes back without a message.
+          setState({
+            kind: 'not_found',
+            submittedCode: cleanCode,
+            recordExists: Boolean(data.message),
+          })
         }
       },
       onError: (err: any) => {
         const message =
           err?.message ||
-          'We couldn\'t connect to the verification server. Please check your connection and try again.'
+          "We couldn't connect to the verification server. Please check your connection and try again."
         setState({ kind: 'api_error', message })
       },
     })
@@ -101,20 +107,8 @@ export default function CertificateVerificationPage({
     setState({ kind: 'idle' })
   }
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return 'Present'
-    try {
-      const d = new Date(dateStr)
-      if (isNaN(d.getTime())) return dateStr
-      return d.toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    } catch {
-      return dateStr
-    }
-  }
+  const formatDate = (dateStr?: string | null) =>
+    dateStr ? formatCertificateDate(dateStr) : 'Present'
 
   const getInitials = (name: string) =>
     name
@@ -131,7 +125,6 @@ export default function CertificateVerificationPage({
 
   return (
     <div className='min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-100 dark:from-slate-950 dark:via-emerald-950/20 dark:to-slate-900 flex flex-col items-center justify-between p-4 sm:p-6 lg:p-8 font-sans'>
-
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <header className='w-full max-w-2xl flex flex-col items-center text-center mt-4 sm:mt-8 mb-6'>
         <a
@@ -144,7 +137,9 @@ export default function CertificateVerificationPage({
             src='/images/logo.png'
             alt='Nepal Climate Hub Logo'
             className='h-14 sm:h-16 w-auto object-contain drop-shadow-sm'
-            onError={(e) => { e.currentTarget.style.display = 'none' }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none'
+            }}
           />
         </a>
 
@@ -163,7 +158,6 @@ export default function CertificateVerificationPage({
 
       {/* ── Main card ─────────────────────────────────────────────────────── */}
       <main className='w-full max-w-xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-8 transition-all'>
-
         {/* ── INPUT FORM ── shown in idle + api_error states */}
         {showForm && (
           <form onSubmit={handleSubmit} className='space-y-5'>
@@ -199,7 +193,8 @@ export default function CertificateVerificationPage({
                 )}
               </div>
               <p className='text-xs text-slate-500 dark:text-slate-400 mt-2'>
-                Enter the unique verification code printed on the NCH certificate or scanned via QR code.
+                Enter the unique verification code printed on the NCH
+                certificate or scanned via QR code.
               </p>
             </div>
 
@@ -372,7 +367,8 @@ export default function CertificateVerificationPage({
             </div>
 
             <div className='p-3 rounded-lg bg-slate-100/70 dark:bg-slate-800/40 text-center text-xs text-slate-500 dark:text-slate-400 leading-relaxed border border-slate-200/50 dark:border-slate-700/40'>
-              This verification confirms that the certificate record exists in the Nepal Climate Hub system.
+              This verification confirms that the certificate record exists in
+              the Nepal Climate Hub system.
             </div>
 
             <Button
@@ -407,7 +403,10 @@ export default function CertificateVerificationPage({
             <div className='p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 text-sm text-amber-800 dark:text-amber-300 space-y-2'>
               <p className='font-semibold'>What does this mean?</p>
               <p className='text-xs leading-relaxed text-amber-700 dark:text-amber-400'>
-                A revoked certificate is one that Nepal Climate Hub has invalidated. This may happen due to disciplinary action, data correction, or other administrative reasons. The holder should not present this certificate as valid.
+                A revoked certificate is one that Nepal Climate Hub has
+                invalidated. This may happen due to disciplinary action, data
+                correction, or other administrative reasons. The holder should
+                not present this certificate as valid.
               </p>
               <a
                 href='mailto:info@nepalclimatehub.org'
@@ -438,41 +437,72 @@ export default function CertificateVerificationPage({
                 <FileX2 className='h-8 w-8 text-red-600 dark:text-red-400' />
               </div>
               <div className='font-extrabold text-xl sm:text-2xl text-red-700 dark:text-red-300 tracking-wide'>
-                Certificate Not Found
+                {state.recordExists
+                  ? 'Certificate Not Valid'
+                  : 'Certificate Not Found'}
               </div>
               <p className='text-sm text-red-800/80 dark:text-red-200/80 mt-1 max-w-sm'>
-                No certificate record matched{' '}
-                <span className='font-mono font-bold break-all'>
-                  {state.submittedCode}
-                </span>
-                . This code does not exist in our system.
+                {state.recordExists ? (
+                  'This certificate is no longer valid. Please contact Nepal Climate Hub if you have concerns about its legitimacy.'
+                ) : (
+                  <>
+                    No certificate record matched{' '}
+                    <span className='font-mono font-bold break-all'>
+                      {state.submittedCode}
+                    </span>
+                    . This code does not exist in our system.
+                  </>
+                )}
               </p>
             </div>
 
             {/* Common reasons */}
             <div className='p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-sm space-y-3'>
-              <p className='font-semibold text-slate-800 dark:text-slate-200'>Common reasons:</p>
-              <ul className='space-y-2 text-xs text-slate-600 dark:text-slate-400'>
-                <li className='flex items-start gap-2'>
-                  <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>1</span>
-                  The code was mistyped or contains extra spaces — codes are case-insensitive, 16 characters.
-                </li>
-                <li className='flex items-start gap-2'>
-                  <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>2</span>
-                  The certificate was not issued by Nepal Climate Hub and may be fraudulent.
-                </li>
-                <li className='flex items-start gap-2'>
-                  <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>3</span>
-                  The certificate was re-issued with a new code; ask the holder for the updated code.
-                </li>
-              </ul>
-              <div className='pt-1 border-t border-slate-200 dark:border-slate-700'>
+              {/* "Why wasn't it found" only applies when no record matched */}
+              {!state.recordExists && (
+                <>
+                  <p className='font-semibold text-slate-800 dark:text-slate-200'>
+                    Common reasons:
+                  </p>
+                  <ul className='space-y-2 text-xs text-slate-600 dark:text-slate-400'>
+                    <li className='flex items-start gap-2'>
+                      <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>
+                        1
+                      </span>
+                      The code was mistyped or contains extra spaces — codes are
+                      case-insensitive, 16 characters.
+                    </li>
+                    <li className='flex items-start gap-2'>
+                      <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>
+                        2
+                      </span>
+                      The certificate was not issued by Nepal Climate Hub and
+                      may be fraudulent.
+                    </li>
+                    <li className='flex items-start gap-2'>
+                      <span className='mt-0.5 shrink-0 h-4 w-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 text-[10px] font-bold'>
+                        3
+                      </span>
+                      The certificate was re-issued with a new code; ask the
+                      holder for the updated code.
+                    </li>
+                  </ul>
+                </>
+              )}
+              <div
+                className={
+                  state.recordExists
+                    ? ''
+                    : 'pt-1 border-t border-slate-200 dark:border-slate-700'
+                }
+              >
                 <a
                   href='mailto:info@nepalclimatehub.org?subject=Certificate%20Legitimacy%20Inquiry'
                   className='inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline'
                 >
                   <Mail className='h-3.5 w-3.5' />
-                  Contact Nepal Climate Hub to report a suspected fraudulent certificate
+                  Contact Nepal Climate Hub to report a suspected fraudulent
+                  certificate
                 </a>
               </div>
             </div>
@@ -505,12 +535,13 @@ export default function CertificateVerificationPage({
             </div>
           </div>
         )}
-
       </main>
 
       {/* ── Footer ────────────────────────────────────────────────────────── */}
       <footer className='w-full max-w-2xl text-center mt-6 text-xs text-slate-500 dark:text-slate-500 flex flex-col items-center gap-2'>
-        <p>© {new Date().getFullYear()} Nepal Climate Hub. All rights reserved.</p>
+        <p>
+          © {new Date().getFullYear()} Nepal Climate Hub. All rights reserved.
+        </p>
         <div className='flex items-center gap-4 text-slate-400 dark:text-slate-600'>
           <a
             href='https://nepalclimatehub.org'

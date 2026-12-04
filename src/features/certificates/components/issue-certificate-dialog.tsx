@@ -21,6 +21,8 @@ import {
   AdminCertificateResponse,
 } from '@/query/certificates/use-certificates'
 import { Copy, Check, Printer, Award, AlertCircle, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { todayLocalIsoDate, toIsoDateInput } from '../certificate-utils'
 
 interface IssueCertificateDialogProps {
   open: boolean
@@ -51,7 +53,9 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
   const [certificateType, setCertificateType] = useState('VOLUNTEER')
   const [dateJoined, setDateJoined] = useState('')
   const [dateEnded, setDateEnded] = useState('')
-  const [issuedAt, setIssuedAt] = useState(() => new Date().toISOString().split('T')[0])
+  // Local calendar date: toISOString() would give yesterday's date in UTC+
+  // timezones (e.g. Nepal) before 05:45.
+  const [issuedAt, setIssuedAt] = useState(() => todayLocalIsoDate())
 
   // Success state modal for the one-time verification token
   const [createdResult, setCreatedResult] = useState<{
@@ -69,72 +73,106 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
     setSelectedMemberId(memberId)
     const member = members.find((m) => m.id === memberId)
     if (member) {
+      // Overwrite every member-derived field so values from a previously
+      // selected member never leak into this one.
       setFullName(member.name)
       setEmail(member.email || '')
       setProfilePictureUrl(member.photoUrl || '')
       setRole(member.role || 'Volunteer')
-      if ((member as any).team) {
-        setTeamName((member as any).team)
-      }
-      if (member.startDate) {
-        setDateJoined(member.startDate.split('T')[0])
-      }
-      if (member.endDate) {
-        setDateEnded(member.endDate.split('T')[0])
-      }
+      setTeamName(member.team || '')
+      setDateJoined(toIsoDateInput(member.startDate))
+      setDateEnded(toIsoDateInput(member.endDate))
     }
   }
 
+  const dateError =
+    dateJoined && dateEnded && dateEnded < dateJoined
+      ? 'End date cannot be before the start date.'
+      : dateJoined && issuedAt && issuedAt < dateJoined
+        ? 'Issue date cannot be before the start date.'
+        : ''
+
+  const canSubmit =
+    Boolean(fullName.trim() && role.trim() && dateJoined && issuedAt) && !dateError
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!fullName || !role || !dateJoined) return
+    if (!canSubmit) {
+      if (dateError) toast.error(dateError)
+      return
+    }
 
     createMutation.mutate(
       {
-        fullName,
-        email: email || undefined,
-        profilePictureUrl: profilePictureUrl || undefined,
+        fullName: fullName.trim(),
+        email: email.trim() || undefined,
+        profilePictureUrl: profilePictureUrl.trim() || undefined,
         certificateType,
-        role,
-        teamName: teamName || undefined,
+        role: role.trim(),
+        teamName: teamName.trim() || undefined,
         dateJoined,
         dateEnded: dateEnded || undefined,
         issuedAt: issuedAt || undefined,
       },
       {
-        onSuccess: (res: any) => {
-          const cert = res.data as AdminCertificateResponse
-          const token = cert.verificationCode || ''
-          setCreatedResult({ cert, code: token })
+        onSuccess: (res) => {
+          const cert = res.data
+          setCreatedResult({ cert, code: cert.verificationCode || '' })
         },
       },
     )
   }
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!createdResult?.code) return
-    navigator.clipboard.writeText(createdResult.code)
-    setHasCopied(true)
-    setTimeout(() => setHasCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(createdResult.code)
+      setHasCopied(true)
+      setTimeout(() => setHasCopied(false), 2000)
+    } catch {
+      toast.error('Could not copy to clipboard. Please select and copy the code manually.')
+    }
   }
 
-  const handleClose = () => {
-    setCreatedResult(null)
+  const resetForm = () => {
+    setMode('member')
+    setSelectedMemberId('')
     setFullName('')
     setEmail('')
     setProfilePictureUrl('')
     setRole('Volunteer')
     setTeamName('')
+    setCertificateType('VOLUNTEER')
     setDateJoined('')
     setDateEnded('')
-    setIssuedAt(new Date().toISOString().split('T')[0])
-    setSelectedMemberId('')
+    setIssuedAt(todayLocalIsoDate())
+  }
+
+  const handleClose = () => {
+    setCreatedResult(null)
+    setHasCopied(false)
+    resetForm()
     onOpenChange(false)
   }
 
+  // Once the certificate is issued, only the explicit buttons may close the
+  // dialog, so the code screen can't be lost to a stray outside click.
+  const preventCloseAfterIssue = (e: Event) => {
+    if (createdResult) e.preventDefault()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='max-w-lg'>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !createMutation.isPending) handleClose()
+      }}
+    >
+      <DialogContent
+        className='max-w-lg max-h-[90vh] overflow-y-auto'
+        onInteractOutside={preventCloseAfterIssue}
+        onEscapeKeyDown={preventCloseAfterIssue}
+      >
         {!createdResult ? (
           <>
             <DialogHeader>
@@ -163,8 +201,11 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
               <button
                 type='button'
                 onClick={() => {
+                  if (mode === 'manual') return
+                  // Start the custom entry clean instead of keeping the
+                  // previously selected member's details.
+                  resetForm()
                   setMode('manual')
-                  setSelectedMemberId('')
                 }}
                 className={`py-1.5 rounded-md transition-all ${
                   mode === 'manual'
@@ -316,13 +357,24 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
                 />
               </div>
 
+              {dateError && (
+                <p role='alert' className='text-xs font-medium text-red-600'>
+                  {dateError}
+                </p>
+              )}
+
               <div className='flex justify-end gap-2 pt-2 border-t'>
-                <Button type='button' variant='outline' onClick={handleClose}>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={handleClose}
+                  disabled={createMutation.isPending}
+                >
                   Cancel
                 </Button>
                 <Button
                   type='submit'
-                  disabled={createMutation.isPending || !fullName || !role || !dateJoined}
+                  disabled={createMutation.isPending || !canSubmit}
                   className='bg-emerald-600 hover:bg-emerald-700 text-white'
                 >
                   {createMutation.isPending ? (
@@ -346,7 +398,7 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
                 Certificate Issued Successfully!
               </DialogTitle>
               <DialogDescription className='text-xs text-slate-600 dark:text-slate-400'>
-                A cryptographically random token has been generated. Per security guidelines, the database stores only its SHA-256 hash.
+                A random verification code has been generated for this certificate. If an email was provided, the code has also been sent to the volunteer.
               </DialogDescription>
             </DialogHeader>
 
@@ -360,7 +412,7 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
 
               <div>
                 <span className='text-xs text-slate-500 font-semibold'>
-                  Raw Verification Token (One-Time Display):
+                  Verification Code:
                 </span>
                 <div className='flex items-center gap-2 mt-1'>
                   <code className='flex-1 p-2 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 rounded font-mono text-xs font-bold text-emerald-900 dark:text-emerald-200 break-all select-all'>
@@ -392,7 +444,7 @@ export const IssueCertificateDialog: React.FC<IssueCertificateDialogProps> = ({
             <div className='flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-lg text-amber-800 dark:text-amber-300 text-xs'>
               <AlertCircle className='h-4 w-4 shrink-0 mt-0.5' />
               <span>
-                <strong>Important:</strong> This verification code will not be shown in plaintext again. Ensure it is printed on the physical or digital certificate.
+                <strong>Important:</strong> Make sure this code is printed on the physical or digital certificate. Regenerating the code later invalidates any certificate already printed with this one.
               </span>
             </div>
 

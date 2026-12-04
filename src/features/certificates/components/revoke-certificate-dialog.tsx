@@ -26,6 +26,12 @@ export const RevokeCertificateDialog: React.FC<RevokeCertificateDialogProps> = (
 
   if (!certificate) return null
 
+  const handleClose = () => {
+    if (revokeMutation.isPending) return
+    setReason('')
+    onOpenChange(false)
+  }
+
   const handleRevoke = (e: React.FormEvent) => {
     e.preventDefault()
     if (!reason.trim()) return
@@ -42,7 +48,12 @@ export const RevokeCertificateDialog: React.FC<RevokeCertificateDialogProps> = (
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) handleClose()
+      }}
+    >
       <DialogContent className='max-w-md'>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2 text-red-600 dark:text-red-400'>
@@ -84,7 +95,8 @@ export const RevokeCertificateDialog: React.FC<RevokeCertificateDialogProps> = (
             <Button
               type='button'
               variant='outline'
-              onClick={() => onOpenChange(false)}
+              onClick={handleClose}
+              disabled={revokeMutation.isPending}
             >
               Cancel
             </Button>

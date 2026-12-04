@@ -49,6 +49,9 @@ export const env = {
   VITE_RAG_API_URL:
     normaliseBaseUrl(getEnvVar('VITE_RAG_API_URL')) || 'http://localhost:8000',
   VITE_MAPTILER_API_KEY: getEnvVar('VITE_MAPTILER_API_KEY'),
+  VITE_CERTIFICATE_VERIFY_ORIGIN: normaliseBaseUrl(
+    getEnvVar('VITE_CERTIFICATE_VERIFY_ORIGIN')
+  ),
   VITE_PUBLIC_SITE_URL: productionPreviewSiteUrl(
     getEnvVar('VITE_PUBLIC_SITE_URL')
   ),

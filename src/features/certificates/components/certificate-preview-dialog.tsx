@@ -7,9 +7,20 @@ import {
 } from '@/ui/shadcn/dialog'
 import { Button } from '@/ui/shadcn/button'
 import { QRCodeSVG } from '@/ui/molecules/qr-code'
-import { Printer, Download, ExternalLink, Loader2 } from 'lucide-react'
+import { env } from '@/config/env.config'
+import { AlertTriangle, Printer, Download, ExternalLink, Loader2 } from 'lucide-react'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
+import { toast } from 'sonner'
+import {
+  buildVerificationUrl,
+  displayVerificationUrl,
+  formatCertificateDate,
+  formatCertificateIssueDate,
+  getCertificateTitle,
+  getCertificateTypeLabel,
+  getVerificationOrigin,
+} from '../certificate-utils'
 
 export interface CertificatePreviewData {
   certificateNumber: string
@@ -139,58 +150,6 @@ const SignatureText: React.FC = () => (
   </div>
 )
 
-function getCertificateTitle(type?: string): string {
-  if (!type) return 'CERTIFICATE OF APPRECIATION'
-  const upper = type.toUpperCase()
-  if (upper === 'VOLUNTEER' || upper === 'APPRECIATION') return 'CERTIFICATE OF APPRECIATION'
-  if (upper === 'INTERNSHIP') return 'CERTIFICATE OF INTERNSHIP'
-  if (upper === 'TRAINING') return 'CERTIFICATE OF TRAINING'
-  if (upper === 'WORKSHOP' || upper === 'PARTICIPATION') return 'CERTIFICATE OF PARTICIPATION'
-  if (upper === 'SERVICE') return 'CERTIFICATE OF SERVICE'
-  if (upper === 'EMPLOYMENT') return 'CERTIFICATE OF EMPLOYMENT'
-  return `CERTIFICATE OF ${upper}`
-}
-
-function formatCertificateTypeLabel(type?: string): string {
-  if (!type) return 'Volunteer'
-  const upper = type.toUpperCase()
-  if (upper === 'VOLUNTEER') return 'Volunteer'
-  if (upper === 'INTERNSHIP') return 'Intern'
-  if (upper === 'TRAINING') return 'Trainee'
-  if (upper === 'PARTICIPATION') return 'Participant'
-  if (upper === 'SERVICE') return 'Service'
-  return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase()
-}
-
-function formatDateStr(dateStr?: string | null): string {
-  if (!dateStr) return 'Present'
-  try {
-    const d = new Date(dateStr)
-    if (isNaN(d.getTime())) return dateStr
-    return d.toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    })
-  } catch {
-    return dateStr
-  }
-}
-
-function formatIssueDate(dateStr?: string | null): string {
-  if (!dateStr) return '[DD Month YYYY]'
-  try {
-    const d = new Date(dateStr)
-    if (isNaN(d.getTime())) return dateStr
-    const day = d.getDate()
-    const month = d.toLocaleDateString('en-US', { month: 'long' })
-    const year = d.getFullYear()
-    return `${String(day).padStart(2, '0')} ${month} ${year}`
-  } catch {
-    return dateStr
-  }
-}
-
 export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> = ({
   open,
   onOpenChange,
@@ -201,28 +160,25 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
 
   if (!data) return null
 
-  const verificationBaseUrl =
-    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-      ? 'https://nepalclimatehub.org'
-      : window.location.origin
+  // The printed URL text and the QR target are derived from the same origin so
+  // they can never point at different (or non-existent) pages.
+  const verificationOrigin = getVerificationOrigin(
+    env.VITE_CERTIFICATE_VERIFY_ORIGIN,
+    window.location.origin,
+  )
+  const verificationCode = data.verificationCode?.trim() || ''
+  const hasVerificationCode = verificationCode.length > 0
+  const verificationUrl = hasVerificationCode
+    ? buildVerificationUrl(verificationOrigin, verificationCode)
+    : ''
 
-  // Verification code to display under "Code: " and encode in QR
-  // Strictly display verification code; never fall back to certificateNumber
-  const displayCode =
-    data.verificationCode?.trim() ||
-    'NCH-[YYYY]-[XXXX]'
-
-  const verificationUrl = `${verificationBaseUrl}/verify?code=${encodeURIComponent(
-    displayCode,
-  )}`
-
-  // Local/direct link for testing verification in the active environment
-  const localVerifyUrl = `/verify?code=${encodeURIComponent(displayCode)}`
-
-  const handlePrint = () => window.print()
+  const handlePrint = () => {
+    if (!hasVerificationCode) return
+    window.print()
+  }
 
   const handleDownloadPdf = async () => {
-    if (!printRef.current) return
+    if (!printRef.current || !hasVerificationCode) return
     try {
       setIsGeneratingPdf(true)
       const canvas = await html2canvas(printRef.current, {
@@ -251,19 +207,20 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
       pdf.save(`${data.certificateNumber || 'certificate'}.pdf`)
     } catch (err) {
       console.error('Failed to generate PDF', err)
+      toast.error('Failed to generate the PDF. Please try "Print / Save PDF" instead.')
     } finally {
       setIsGeneratingPdf(false)
     }
   }
 
   const certTitle = getCertificateTitle(data.certificateType)
-  const rawName = data.name ? data.name.replace(/[\[\]]/g, '').trim() : ''
-  const displayName = rawName || 'Sajan Thapa'
-  const role = data.role || 'Software Engineer'
-  const certType = formatCertificateTypeLabel(data.certificateType)
+  const displayName = data.name.trim()
+  const role = data.role.trim()
+  const certType = getCertificateTypeLabel(data.certificateType)
   const teamPart = data.teamName ? ` in the ${data.teamName} Team` : ''
-  const startDate = data.dateJoined ? formatDateStr(data.dateJoined) : 'January 1, 2024'
-  const endDate = data.dateEnded ? formatDateStr(data.dateEnded) : 'December 2, 2026'
+  const startDate = formatCertificateDate(data.dateJoined)
+  // No end date means the engagement is ongoing
+  const endDate = data.dateEnded ? formatCertificateDate(data.dateEnded) : 'Present'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -276,7 +233,14 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              onClick={() => window.open(localVerifyUrl, '_blank')}
+              disabled={!hasVerificationCode}
+              onClick={() =>
+                window.open(
+                  buildVerificationUrl(window.location.origin, verificationCode),
+                  '_blank',
+                  'noopener,noreferrer',
+                )
+              }
               className="bg-[#CEFE00] hover:bg-[#b8e600] text-[#1A1B1E] text-xs gap-1.5 font-semibold shadow-sm border border-[#CEFE00] transition-colors"
             >
               <ExternalLink className="h-3.5 w-3.5" />
@@ -285,7 +249,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
             <Button
               size="sm"
               onClick={handleDownloadPdf}
-              disabled={isGeneratingPdf}
+              disabled={isGeneratingPdf || !hasVerificationCode}
               className="bg-[#CEFE00] hover:bg-[#b8e600] text-[#1A1B1E] text-xs gap-1.5 font-semibold shadow-sm border border-[#CEFE00] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isGeneratingPdf ? (
@@ -303,13 +267,28 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
             <Button
               size="sm"
               onClick={handlePrint}
-              className="bg-[#CEFE00] hover:bg-[#b8e600] text-[#1A1B1E] text-xs gap-1.5 font-semibold shadow-sm border border-[#CEFE00] transition-colors"
+              disabled={!hasVerificationCode}
+              className="bg-[#CEFE00] hover:bg-[#b8e600] text-[#1A1B1E] text-xs gap-1.5 font-semibold shadow-sm border border-[#CEFE00] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / Save PDF
             </Button>
           </div>
         </DialogHeader>
+
+        {!hasVerificationCode && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 px-4 py-2.5 bg-amber-950/60 border-b border-amber-800/60 text-amber-200 text-xs print:hidden"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              This certificate has no stored verification code, so it cannot be verified
+              publicly. Use <strong>Regenerate Code</strong> from the certificates list to
+              issue a new code, then print it.
+            </span>
+          </div>
+        )}
 
         {/* Scrollable preview viewport */}
         <div className="p-4 sm:p-6 overflow-auto max-h-[86vh] flex justify-center bg-slate-950/80 print:p-0 print:m-0 print:max-h-none print:bg-white">
@@ -446,7 +425,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Certificate No.: {data.certificateNumber || 'NCH-[YYYY]-[XXXX]'}
+                  Certificate No.: {data.certificateNumber}
                 </div>
 
                 {/* Issue date */}
@@ -464,7 +443,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Issued on: {formatIssueDate(data.issuedAt)}
+                  Issued on: {formatCertificateIssueDate(data.issuedAt)}
                 </div>
               </div>
 
@@ -744,10 +723,10 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    nepalclimatehub.org/verify
+                    {displayVerificationUrl(verificationOrigin)}
                   </div>
 
-                  {/* Verification code (ALWAYS displayed with code or fallback) */}
+                  {/* Verification code */}
                   <div
                     style={{
                       width: 168,
@@ -762,7 +741,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    Code: {displayCode}
+                    Code: {hasVerificationCode ? verificationCode : '—'}
                   </div>
                 </div>
 
@@ -779,13 +758,15 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                     justifyContent: 'center',
                   }}
                 >
-                  <QRCodeSVG
-                    value={verificationUrl}
-                    size={84}
-                    includeMargin={false}
-                    bgColor="#FFFFFF"
-                    fgColor="#1A1B1E"
-                  />
+                  {hasVerificationCode && (
+                    <QRCodeSVG
+                      value={verificationUrl}
+                      size={84}
+                      includeMargin={false}
+                      bgColor="#FFFFFF"
+                      fgColor="#1A1B1E"
+                    />
+                  )}
                 </div>
               </div>
             </div>
