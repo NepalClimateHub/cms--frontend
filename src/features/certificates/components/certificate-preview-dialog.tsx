@@ -365,20 +365,26 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   height: 353,
                   left: 422,
                   top: 262,
-                  opacity: 0.05,
                   pointerEvents: 'none',
                   zIndex: 1,
                 }}
               >
-                <circle cx="39" cy="39" r="39" fill="#121212" />
-                <path
-                  d="M28.9183 37.9946L37.1179 44.4068L55.2821 23.7625L66.632 36.5647C64.5318 23.6061 53.2937 13.7085 39.7319 13.7085C24.6732 13.7085 12.4744 25.9074 12.4744 40.9661C12.4744 44.943 13.3234 48.7412 14.865 52.1372L28.9183 37.9946Z"
-                  fill="white"
-                />
-                <path
-                  d="M56.4215 28.2298L38.2572 48.8741L30.0576 42.4395L8.40796 64.2902L30.0799 49.6784L40.8042 56.2917L56.4215 28.2298Z"
-                  fill="#CCDC29"
-                />
+                {/*
+                 * Opacity lives on an inner <g>, not on the <svg> style: html2canvas
+                 * serializes the <svg> (including its style) into an image AND applies
+                 * the CSS opacity again, so 0.05 became 0.0025 and vanished in the PDF.
+                 */}
+                <g opacity="0.05">
+                  <circle cx="39" cy="39" r="39" fill="#121212" />
+                  <path
+                    d="M28.9183 37.9946L37.1179 44.4068L55.2821 23.7625L66.632 36.5647C64.5318 23.6061 53.2937 13.7085 39.7319 13.7085C24.6732 13.7085 12.4744 25.9074 12.4744 40.9661C12.4744 44.943 13.3234 48.7412 14.865 52.1372L28.9183 37.9946Z"
+                    fill="white"
+                  />
+                  <path
+                    d="M56.4215 28.2298L38.2572 48.8741L30.0576 42.4395L8.40796 64.2902L30.0799 49.6784L40.8042 56.2917L56.4215 28.2298Z"
+                    fill="#CCDC29"
+                  />
+                </g>
               </svg>
 
               {/* Main logo (top-left: left: 63px, top: 64px, width: 162px, height: 78px) */}
