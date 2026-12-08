@@ -44,12 +44,29 @@ const productionPreviewSiteUrl = (
   return normaliseBaseUrl(value)
 }
 
+// The certificate's printed URL and QR code must point at the public /verify
+// page, not at the CMS. On the production CMS origin default to the public site
+// unless an explicit override is configured.
+const certificateVerifyOrigin = (
+  value: string | undefined
+): string | undefined => {
+  const override = normaliseBaseUrl(value)
+  if (override) return override
+  if (
+    typeof window !== 'undefined' &&
+    window.location.origin === 'https://cms.nepalclimatehub.org'
+  ) {
+    return 'https://nepalclimatehub.org'
+  }
+  return undefined
+}
+
 export const env = {
   VITE_API_URL: normaliseBaseUrl(getEnvVar('VITE_API_URL')),
   VITE_RAG_API_URL:
     normaliseBaseUrl(getEnvVar('VITE_RAG_API_URL')) || 'http://localhost:8000',
   VITE_MAPTILER_API_KEY: getEnvVar('VITE_MAPTILER_API_KEY'),
-  VITE_CERTIFICATE_VERIFY_ORIGIN: normaliseBaseUrl(
+  VITE_CERTIFICATE_VERIFY_ORIGIN: certificateVerifyOrigin(
     getEnvVar('VITE_CERTIFICATE_VERIFY_ORIGIN')
   ),
   VITE_PUBLIC_SITE_URL: productionPreviewSiteUrl(

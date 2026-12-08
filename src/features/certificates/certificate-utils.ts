@@ -77,9 +77,10 @@ export function getCertificateTypeLabel(type?: string): string {
 
 /**
  * Origin hosting the public `/verify` page. Printed text and QR code must point
- * at the same, working URL. Override with VITE_CERTIFICATE_VERIFY_ORIGIN (e.g.
- * if the public site starts hosting /verify); defaults to this CMS's origin,
- * which serves /verify as a public route.
+ * at the same, working URL. On the production CMS this resolves to the public
+ * site (https://nepalclimatehub.org) via VITE_CERTIFICATE_VERIFY_ORIGIN; set
+ * that variable to override it. Falls back to the current origin (e.g. in local
+ * dev, where the CMS serves /verify itself).
  */
 export function getVerificationOrigin(
   override: string | undefined,
