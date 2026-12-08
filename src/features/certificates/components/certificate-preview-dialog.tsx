@@ -223,7 +223,6 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
       : Math.max(28, Math.floor((52 * 26) / displayName.length))
   const role = data.role.trim()
   const certType = getCertificateTypeLabel(data.certificateType)
-  const teamPart = data.teamName ? ` in the ${data.teamName} Team` : ''
   const startDate = formatCertificateDate(data.dateJoined)
   // No end date means the engagement is ongoing
   const endDate = data.dateEnded ? formatCertificateDate(data.dateEnded) : 'Present'
@@ -510,7 +509,9 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                   width: 780,
                   height: 62,
                   left: 220, // (1220 - 780) / 2
-                  top: 311,
+                  // 305 (not Figma's 311): at 311 the italic glyphs left 32px of
+                  // space above vs 21px below; 305 balances them (~26/27px).
+                  top: 305,
                   fontFamily: "'Zilla Slab', Georgia, serif",
                   fontStyle: 'italic',
                   fontWeight: 400,
@@ -568,7 +569,7 @@ export const CertificatePreviewDialog: React.FC<CertificatePreviewDialogProps> =
                 }}
               >
                 <span style={{ fontWeight: 700 }}>{role}</span> ({certType}) at Nepal
-                Climate Hub (legally registered as Climate Hub Nepal){teamPart}, from{' '}
+                Climate Hub (legally registered as Climate Hub Nepal), from{' '}
                 {startDate} to {endDate}.
               </div>
 
