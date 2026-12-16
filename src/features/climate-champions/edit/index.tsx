@@ -97,8 +97,8 @@ export default function EditClimateChampion() {
   return (
     <Main>
       <PageHeader
-        title='Edit Climate Champion'
-        description='Update Climate Champion profile details'
+        title='Edit Climate Practitioner'
+        description='Update Climate Practitioner profile details'
         actions={
           <Button
             variant='outline'

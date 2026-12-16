@@ -9,6 +9,7 @@ export type UserSocials = {
 export type User = {
   id: string
   email: string
+  username?: string | null
   fullName: string
   permissions: string[]
   isActive: boolean

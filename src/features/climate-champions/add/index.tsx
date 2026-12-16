@@ -62,8 +62,8 @@ export default function AddClimateChampion() {
   return (
     <Main>
       <PageHeader
-        title='Add Climate Champion'
-        description='Create a new Climate Champion profile'
+        title='Add Climate Practitioner'
+        description='Create a new Climate Practitioner profile'
         actions={
           <Button
             variant='outline'

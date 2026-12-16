@@ -31,6 +31,7 @@ import { Route as AuthenticatedResourcesIndexImport } from './routes/_authentica
 import { Route as AuthenticatedProjectsIndexImport } from './routes/_authenticated/projects/index'
 import { Route as AuthenticatedMinutesIndexImport } from './routes/_authenticated/minutes/index'
 import { Route as AuthenticatedMembersIndexImport } from './routes/_authenticated/members/index'
+import { Route as AuthenticatedClimatePortfolioIndexImport } from './routes/_authenticated/climate-portfolio/index'
 import { Route as AuthenticatedClimateChampionsIndexImport } from './routes/_authenticated/climate-champions/index'
 import { Route as AuthenticatedCertificatesIndexImport } from './routes/_authenticated/certificates/index'
 import { Route as AuthenticatedAskAiIndexImport } from './routes/_authenticated/ask-ai/index'
@@ -327,6 +328,13 @@ const AuthenticatedMembersIndexRoute = AuthenticatedMembersIndexImport.update({
   path: '/members/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+
+const AuthenticatedClimatePortfolioIndexRoute =
+  AuthenticatedClimatePortfolioIndexImport.update({
+    id: '/climate-portfolio/',
+    path: '/climate-portfolio/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 const AuthenticatedClimateChampionsIndexRoute =
   AuthenticatedClimateChampionsIndexImport.update({
@@ -918,6 +926,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClimateChampionsIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/climate-portfolio/': {
+      id: '/_authenticated/climate-portfolio/'
+      path: '/climate-portfolio'
+      fullPath: '/climate-portfolio'
+      preLoaderRoute: typeof AuthenticatedClimatePortfolioIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/members/': {
       id: '/_authenticated/members/'
       path: '/members'
@@ -1177,6 +1192,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAskAiIndexRoute: typeof AuthenticatedAskAiIndexRoute
   AuthenticatedCertificatesIndexRoute: typeof AuthenticatedCertificatesIndexRoute
   AuthenticatedClimateChampionsIndexRoute: typeof AuthenticatedClimateChampionsIndexRoute
+  AuthenticatedClimatePortfolioIndexRoute: typeof AuthenticatedClimatePortfolioIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedMinutesIndexRoute: typeof AuthenticatedMinutesIndexRoute
   AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
@@ -1233,6 +1249,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCertificatesIndexRoute: AuthenticatedCertificatesIndexRoute,
   AuthenticatedClimateChampionsIndexRoute:
     AuthenticatedClimateChampionsIndexRoute,
+  AuthenticatedClimatePortfolioIndexRoute:
+    AuthenticatedClimatePortfolioIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedMinutesIndexRoute: AuthenticatedMinutesIndexRoute,
   AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
@@ -1325,6 +1343,7 @@ export interface FileRoutesByFullPath {
   '/ask-ai': typeof AuthenticatedAskAiIndexRoute
   '/certificates': typeof AuthenticatedCertificatesIndexRoute
   '/climate-champions': typeof AuthenticatedClimateChampionsIndexRoute
+  '/climate-portfolio': typeof AuthenticatedClimatePortfolioIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
   '/minutes': typeof AuthenticatedMinutesIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
@@ -1396,6 +1415,7 @@ export interface FileRoutesByTo {
   '/ask-ai': typeof AuthenticatedAskAiIndexRoute
   '/certificates': typeof AuthenticatedCertificatesIndexRoute
   '/climate-champions': typeof AuthenticatedClimateChampionsIndexRoute
+  '/climate-portfolio': typeof AuthenticatedClimatePortfolioIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
   '/minutes': typeof AuthenticatedMinutesIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
@@ -1471,6 +1491,7 @@ export interface FileRoutesById {
   '/_authenticated/ask-ai/': typeof AuthenticatedAskAiIndexRoute
   '/_authenticated/certificates/': typeof AuthenticatedCertificatesIndexRoute
   '/_authenticated/climate-champions/': typeof AuthenticatedClimateChampionsIndexRoute
+  '/_authenticated/climate-portfolio/': typeof AuthenticatedClimatePortfolioIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/_authenticated/minutes/': typeof AuthenticatedMinutesIndexRoute
   '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
@@ -1545,6 +1566,7 @@ export interface FileRouteTypes {
     | '/ask-ai'
     | '/certificates'
     | '/climate-champions'
+    | '/climate-portfolio'
     | '/members'
     | '/minutes'
     | '/projects'
@@ -1615,6 +1637,7 @@ export interface FileRouteTypes {
     | '/ask-ai'
     | '/certificates'
     | '/climate-champions'
+    | '/climate-portfolio'
     | '/members'
     | '/minutes'
     | '/projects'
@@ -1688,6 +1711,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ask-ai/'
     | '/_authenticated/certificates/'
     | '/_authenticated/climate-champions/'
+    | '/_authenticated/climate-portfolio/'
     | '/_authenticated/members/'
     | '/_authenticated/minutes/'
     | '/_authenticated/projects/'
@@ -1807,6 +1831,7 @@ export const routeTree = rootRoute
         "/_authenticated/ask-ai/",
         "/_authenticated/certificates/",
         "/_authenticated/climate-champions/",
+        "/_authenticated/climate-portfolio/",
         "/_authenticated/members/",
         "/_authenticated/minutes/",
         "/_authenticated/projects/",
@@ -1995,6 +2020,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/climate-champions/": {
       "filePath": "_authenticated/climate-champions/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/climate-portfolio/": {
+      "filePath": "_authenticated/climate-portfolio/index.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/members/": {

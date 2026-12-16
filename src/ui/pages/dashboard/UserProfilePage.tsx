@@ -43,6 +43,8 @@ import { nullableString } from '@/utils/map-user-output'
 function authStoreUserToUserOutput(u: AuthStoreUser): UserOutput {
   return {
     id: u.id,
+    username: u.username,
+    address: null,
     email: u.email,
     fullName: u.fullName,
     isEmailVerified: u.isActive,
