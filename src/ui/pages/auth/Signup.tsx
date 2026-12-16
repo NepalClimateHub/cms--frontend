@@ -163,6 +163,7 @@ export default function SignUp() {
     resolver: zodResolver(orgSchema),
     defaultValues: {
       orgName: '',
+      username: '',
       orgEmail: '',
       orgType: '',
       orgTypeOther: '',
@@ -178,6 +179,7 @@ export default function SignUp() {
     resolver: zodResolver(indSchema),
     defaultValues: {
       fullName: '',
+      username: '',
       email: '',
       iAm: 'Student',
       password: '',
@@ -189,7 +191,7 @@ export default function SignUp() {
     mutateSignup({
       body: {
         name: data.adminName,
-        username: data.orgEmail,
+        username: data.username,
         password: data.password,
         email: data.orgEmail,
         role: 'ORGANIZATION' as const,
@@ -206,7 +208,7 @@ export default function SignUp() {
     mutateSignup({
       body: {
         name: data.fullName,
-        username: data.email,
+        username: data.username,
         password: data.password,
         email: data.email,
         role: 'INDIVIDUAL' as const,
@@ -227,6 +229,7 @@ export default function SignUp() {
 
         <div className='relative z-20 flex items-center text-lg font-medium'>
           <svg
+            aria-hidden='true'
             xmlns='http://www.w3.org/2000/svg'
             viewBox='0 0 24 24'
             fill='none'
@@ -272,6 +275,7 @@ export default function SignUp() {
               <div className='mb-8 flex justify-center duration-700 animate-in fade-in'>
                 <div className='inline-flex h-12 w-full items-center justify-center rounded-xl bg-muted p-1 text-muted-foreground sm:w-auto'>
                   <button
+                    type='button'
                     onClick={() => setTab('organization')}
                     className={cn(
                       'inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-8 py-2 text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:flex-none',
@@ -283,6 +287,7 @@ export default function SignUp() {
                     Organization
                   </button>
                   <button
+                    type='button'
                     onClick={() => setTab('individual')}
                     className={cn(
                       'inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-8 py-2 text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:flex-none',
@@ -335,6 +340,34 @@ export default function SignUp() {
                                   autoComplete='email'
                                 />
                               </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={orgForm.control}
+                          name='username'
+                          render={({ field }) => (
+                            <FormItem className='sm:col-span-2'>
+                              <FormLabel>Public Username</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder='acme-climate'
+                                  {...field}
+                                  autoCapitalize='none'
+                                  autoCorrect='off'
+                                  autoComplete='username'
+                                  onChange={(event) =>
+                                    field.onChange(
+                                      event.target.value.toLowerCase()
+                                    )
+                                  }
+                                />
+                              </FormControl>
+                              <p className='text-xs text-muted-foreground'>
+                                Use lowercase letters, numbers, hyphens, or
+                                underscores.
+                              </p>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -567,6 +600,33 @@ export default function SignUp() {
                                 ))}
                               </SelectContent>
                             </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={indForm.control}
+                        name='username'
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Public Username</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder='john-doe'
+                                {...field}
+                                autoCapitalize='none'
+                                autoCorrect='off'
+                                autoComplete='username'
+                                onChange={(event) =>
+                                  field.onChange(
+                                    event.target.value.toLowerCase()
+                                  )
+                                }
+                              />
+                            </FormControl>
+                            <p className='text-xs text-muted-foreground'>
+                              This becomes your public /people/username address.
+                            </p>
                             <FormMessage />
                           </FormItem>
                         )}

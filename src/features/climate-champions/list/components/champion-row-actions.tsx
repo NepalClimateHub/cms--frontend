@@ -64,7 +64,7 @@ const ChampionRowActions: FC<DataTableRowActionsProps> = ({ champion }) => {
         <DialogContent className='flex max-h-[90vh] max-w-2xl flex-col overflow-hidden'>
           <DialogHeader className='flex-shrink-0'>
             <DialogTitle className='flex items-center gap-2 text-2xl font-bold'>
-              Climate Champion Profile
+              Climate Practitioner Profile
             </DialogTitle>
           </DialogHeader>
           <DialogDescription className='min-h-0 flex-1 space-y-6 overflow-y-auto pr-2 text-foreground'>
@@ -268,9 +268,9 @@ const ChampionRowActions: FC<DataTableRowActionsProps> = ({ champion }) => {
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Climate Champion</DialogTitle>
+            <DialogTitle>Delete Climate Practitioner</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this climate champion profile?
+              Are you sure you want to delete this climate practitioner profile?
               This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
