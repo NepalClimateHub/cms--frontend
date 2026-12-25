@@ -65,13 +65,13 @@ export const useCreateClimateChampion = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['climate-champions'] })
-      toast.success('Climate Champion created successfully')
+      toast.success('Climate Practitioner created successfully')
     },
     onError: (error: unknown) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to create climate champion'
+          : 'Failed to create climate practitioner'
       )
     },
   })
@@ -97,13 +97,13 @@ export const useUpdateClimateChampion = () => {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['climate-champions'] })
       queryClient.invalidateQueries({ queryKey: ['climate-champion', id] })
-      toast.success('Climate Champion updated successfully')
+      toast.success('Climate Practitioner updated successfully')
     },
     onError: (error: unknown) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to update climate champion'
+          : 'Failed to update climate practitioner'
       )
     },
   })
@@ -118,13 +118,13 @@ export const useDeleteClimateChampion = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['climate-champions'] })
-      toast.success('Climate Champion deleted successfully')
+      toast.success('Climate Practitioner deleted successfully')
     },
     onError: (error: unknown) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to delete climate champion'
+          : 'Failed to delete climate practitioner'
       )
     },
   })
@@ -143,13 +143,13 @@ export const useReorderClimateChampions = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['climate-champions'] })
-      toast.success('Climate Champions reordered successfully')
+      toast.success('Climate Practitioners reordered successfully')
     },
     onError: (error: unknown) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : 'Failed to reorder climate champions'
+          : 'Failed to reorder climate practitioners'
       )
     },
   })

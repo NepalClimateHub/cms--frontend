@@ -31,6 +31,14 @@ import {
 } from '@/utils/map-user-output'
 
 const editProfileSchema = z.object({
+  username: z
+    .string()
+    .min(3, 'Username must be at least 3 characters')
+    .max(50, 'Username must be less than 50 characters')
+    .regex(
+      /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+      'Use lowercase letters, numbers, hyphens, or underscores'
+    ),
   name: z
     .string()
     .min(1, 'Name is required')
@@ -81,6 +89,7 @@ export default function EditProfileDialog({
   const form = useForm<EditProfileFormData>({
     resolver: zodResolver(editProfileSchema),
     defaultValues: {
+      username: profileData?.username || user?.username || '',
       name: profileData?.fullName || user?.fullName || '',
       bio: nullableString(profileData?.bio) ?? nullableString(user?.bio) ?? '',
       linkedin:
@@ -106,6 +115,7 @@ export default function EditProfileDialog({
   useEffect(() => {
     if (open && profileData) {
       form.reset({
+        username: profileData.username || '',
         name: profileData.fullName || '',
         bio: nullableString(profileData.bio) ?? '',
         linkedin: (profileData.socials as UserSocials)?.linkedin || '',
@@ -115,6 +125,7 @@ export default function EditProfileDialog({
       })
     } else if (open && user) {
       form.reset({
+        username: user.username || '',
         name: user.fullName || '',
         bio: user.bio ?? '',
         linkedin: (user.socials as UserSocials)?.linkedin || '',
@@ -138,7 +149,8 @@ export default function EditProfileDialog({
     try {
       // Prepare update payload
       const updatePayload: Record<string, unknown> = {
-        fullName: data.name,
+        username: data.username,
+        name: data.name,
         bio: data.bio || undefined,
         currentRole: data.currentRole || undefined,
         socials: {
@@ -184,6 +196,7 @@ export default function EditProfileDialog({
   const handleCancel = () => {
     if (profileData) {
       form.reset({
+        username: profileData.username || '',
         name: profileData.fullName || '',
         bio: String(
           (profileData as unknown as Record<string, unknown>)?.bio || ''
@@ -197,6 +210,7 @@ export default function EditProfileDialog({
       })
     } else if (user) {
       form.reset({
+        username: user.username || '',
         name: user.fullName || '',
         bio: String((user as unknown as Record<string, unknown>)?.bio || ''),
         linkedin: String(
@@ -226,6 +240,34 @@ export default function EditProfileDialog({
           >
             <div className='-mr-4 flex-1 overflow-y-auto py-4 pr-4'>
               <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+                <FormField
+                  control={form.control}
+                  name='username'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className='text-sm font-medium text-gray-700'>
+                        Public Username <span className='text-red-500'>*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='your-name'
+                          autoCapitalize='none'
+                          autoCorrect='off'
+                          className='h-10 w-full rounded-lg border-gray-300 bg-white px-3 py-2 text-sm transition-colors duration-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200'
+                          {...field}
+                          onChange={(event) =>
+                            field.onChange(event.target.value.toLowerCase())
+                          }
+                        />
+                      </FormControl>
+                      <p className='text-xs text-muted-foreground'>
+                        Used in nepalclimatehub.org/people/username
+                      </p>
+                      <FormMessage className='text-xs text-red-600' />
+                    </FormItem>
+                  )}
+                />
+
                 <FormField
                   control={form.control}
                   name='name'

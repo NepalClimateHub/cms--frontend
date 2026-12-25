@@ -31,6 +31,7 @@ import { Route as AuthenticatedResourcesIndexImport } from './routes/_authentica
 import { Route as AuthenticatedProjectsIndexImport } from './routes/_authenticated/projects/index'
 import { Route as AuthenticatedMinutesIndexImport } from './routes/_authenticated/minutes/index'
 import { Route as AuthenticatedMembersIndexImport } from './routes/_authenticated/members/index'
+import { Route as AuthenticatedClimatePortfolioIndexImport } from './routes/_authenticated/climate-portfolio/index'
 import { Route as AuthenticatedClimateChampionsIndexImport } from './routes/_authenticated/climate-champions/index'
 import { Route as AuthenticatedCertificatesIndexImport } from './routes/_authenticated/certificates/index'
 import { Route as AuthenticatedAskAiIndexImport } from './routes/_authenticated/ask-ai/index'
@@ -77,6 +78,7 @@ const errors404LazyImport = createFileRoute('/(errors)/404')()
 const errors403LazyImport = createFileRoute('/(errors)/403')()
 const errors401LazyImport = createFileRoute('/(errors)/401')()
 const authSignUpLazyImport = createFileRoute('/(auth)/sign-up')()
+const authResetPasswordLazyImport = createFileRoute('/(auth)/reset-password')()
 const authForgotPasswordLazyImport = createFileRoute(
   '/(auth)/forgot-password',
 )()
@@ -176,6 +178,16 @@ const authSignUpLazyRoute = authSignUpLazyImport
     getParentRoute: () => rootRoute,
   } as any)
   .lazy(() => import('./routes/(auth)/sign-up.lazy').then((d) => d.Route))
+
+const authResetPasswordLazyRoute = authResetPasswordLazyImport
+  .update({
+    id: '/(auth)/reset-password',
+    path: '/reset-password',
+    getParentRoute: () => rootRoute,
+  } as any)
+  .lazy(() =>
+    import('./routes/(auth)/reset-password.lazy').then((d) => d.Route),
+  )
 
 const authForgotPasswordLazyRoute = authForgotPasswordLazyImport
   .update({
@@ -316,6 +328,13 @@ const AuthenticatedMembersIndexRoute = AuthenticatedMembersIndexImport.update({
   path: '/members/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+
+const AuthenticatedClimatePortfolioIndexRoute =
+  AuthenticatedClimatePortfolioIndexImport.update({
+    id: '/climate-portfolio/',
+    path: '/climate-portfolio/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 const AuthenticatedClimateChampionsIndexRoute =
   AuthenticatedClimateChampionsIndexImport.update({
@@ -676,6 +695,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authForgotPasswordLazyImport
       parentRoute: typeof rootRoute
     }
+    '/(auth)/reset-password': {
+      id: '/(auth)/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof authResetPasswordLazyImport
+      parentRoute: typeof rootRoute
+    }
     '/(auth)/sign-up': {
       id: '/(auth)/sign-up'
       path: '/sign-up'
@@ -898,6 +924,13 @@ declare module '@tanstack/react-router' {
       path: '/climate-champions'
       fullPath: '/climate-champions'
       preLoaderRoute: typeof AuthenticatedClimateChampionsIndexImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/climate-portfolio/': {
+      id: '/_authenticated/climate-portfolio/'
+      path: '/climate-portfolio'
+      fullPath: '/climate-portfolio'
+      preLoaderRoute: typeof AuthenticatedClimatePortfolioIndexImport
       parentRoute: typeof AuthenticatedRouteImport
     }
     '/_authenticated/members/': {
@@ -1159,6 +1192,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAskAiIndexRoute: typeof AuthenticatedAskAiIndexRoute
   AuthenticatedCertificatesIndexRoute: typeof AuthenticatedCertificatesIndexRoute
   AuthenticatedClimateChampionsIndexRoute: typeof AuthenticatedClimateChampionsIndexRoute
+  AuthenticatedClimatePortfolioIndexRoute: typeof AuthenticatedClimatePortfolioIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedMinutesIndexRoute: typeof AuthenticatedMinutesIndexRoute
   AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
@@ -1215,6 +1249,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCertificatesIndexRoute: AuthenticatedCertificatesIndexRoute,
   AuthenticatedClimateChampionsIndexRoute:
     AuthenticatedClimateChampionsIndexRoute,
+  AuthenticatedClimatePortfolioIndexRoute:
+    AuthenticatedClimatePortfolioIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedMinutesIndexRoute: AuthenticatedMinutesIndexRoute,
   AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
@@ -1275,6 +1311,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
   '/forgot-password': typeof authForgotPasswordLazyRoute
+  '/reset-password': typeof authResetPasswordLazyRoute
   '/sign-up': typeof authSignUpLazyRoute
   '/401': typeof errors401LazyRoute
   '/403': typeof errors403LazyRoute
@@ -1306,6 +1343,7 @@ export interface FileRoutesByFullPath {
   '/ask-ai': typeof AuthenticatedAskAiIndexRoute
   '/certificates': typeof AuthenticatedCertificatesIndexRoute
   '/climate-champions': typeof AuthenticatedClimateChampionsIndexRoute
+  '/climate-portfolio': typeof AuthenticatedClimatePortfolioIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
   '/minutes': typeof AuthenticatedMinutesIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
@@ -1345,6 +1383,7 @@ export interface FileRoutesByTo {
   '/verify-email': typeof authVerifyEmailRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/forgot-password': typeof authForgotPasswordLazyRoute
+  '/reset-password': typeof authResetPasswordLazyRoute
   '/sign-up': typeof authSignUpLazyRoute
   '/401': typeof errors401LazyRoute
   '/403': typeof errors403LazyRoute
@@ -1376,6 +1415,7 @@ export interface FileRoutesByTo {
   '/ask-ai': typeof AuthenticatedAskAiIndexRoute
   '/certificates': typeof AuthenticatedCertificatesIndexRoute
   '/climate-champions': typeof AuthenticatedClimateChampionsIndexRoute
+  '/climate-portfolio': typeof AuthenticatedClimatePortfolioIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
   '/minutes': typeof AuthenticatedMinutesIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
@@ -1418,6 +1458,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordLazyRoute
+  '/(auth)/reset-password': typeof authResetPasswordLazyRoute
   '/(auth)/sign-up': typeof authSignUpLazyRoute
   '/(errors)/401': typeof errors401LazyRoute
   '/(errors)/403': typeof errors403LazyRoute
@@ -1450,6 +1491,7 @@ export interface FileRoutesById {
   '/_authenticated/ask-ai/': typeof AuthenticatedAskAiIndexRoute
   '/_authenticated/certificates/': typeof AuthenticatedCertificatesIndexRoute
   '/_authenticated/climate-champions/': typeof AuthenticatedClimateChampionsIndexRoute
+  '/_authenticated/climate-portfolio/': typeof AuthenticatedClimatePortfolioIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/_authenticated/minutes/': typeof AuthenticatedMinutesIndexRoute
   '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
@@ -1492,6 +1534,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/forgot-password'
+    | '/reset-password'
     | '/sign-up'
     | '/401'
     | '/403'
@@ -1523,6 +1566,7 @@ export interface FileRouteTypes {
     | '/ask-ai'
     | '/certificates'
     | '/climate-champions'
+    | '/climate-portfolio'
     | '/members'
     | '/minutes'
     | '/projects'
@@ -1561,6 +1605,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/profile'
     | '/forgot-password'
+    | '/reset-password'
     | '/sign-up'
     | '/401'
     | '/403'
@@ -1592,6 +1637,7 @@ export interface FileRouteTypes {
     | '/ask-ai'
     | '/certificates'
     | '/climate-champions'
+    | '/climate-portfolio'
     | '/members'
     | '/minutes'
     | '/projects'
@@ -1632,6 +1678,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/settings'
     | '/(auth)/forgot-password'
+    | '/(auth)/reset-password'
     | '/(auth)/sign-up'
     | '/(errors)/401'
     | '/(errors)/403'
@@ -1664,6 +1711,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ask-ai/'
     | '/_authenticated/certificates/'
     | '/_authenticated/climate-champions/'
+    | '/_authenticated/climate-portfolio/'
     | '/_authenticated/members/'
     | '/_authenticated/minutes/'
     | '/_authenticated/projects/'
@@ -1704,6 +1752,7 @@ export interface RootRouteChildren {
   authSignInRoute: typeof authSignInRoute
   authVerifyEmailRoute: typeof authVerifyEmailRoute
   authForgotPasswordLazyRoute: typeof authForgotPasswordLazyRoute
+  authResetPasswordLazyRoute: typeof authResetPasswordLazyRoute
   authSignUpLazyRoute: typeof authSignUpLazyRoute
   errors401LazyRoute: typeof errors401LazyRoute
   errors403LazyRoute: typeof errors403LazyRoute
@@ -1720,6 +1769,7 @@ const rootRouteChildren: RootRouteChildren = {
   authSignInRoute: authSignInRoute,
   authVerifyEmailRoute: authVerifyEmailRoute,
   authForgotPasswordLazyRoute: authForgotPasswordLazyRoute,
+  authResetPasswordLazyRoute: authResetPasswordLazyRoute,
   authSignUpLazyRoute: authSignUpLazyRoute,
   errors401LazyRoute: errors401LazyRoute,
   errors403LazyRoute: errors403LazyRoute,
@@ -1745,6 +1795,7 @@ export const routeTree = rootRoute
         "/(auth)/sign-in",
         "/(auth)/verify-email",
         "/(auth)/forgot-password",
+        "/(auth)/reset-password",
         "/(auth)/sign-up",
         "/(errors)/401",
         "/(errors)/403",
@@ -1780,6 +1831,7 @@ export const routeTree = rootRoute
         "/_authenticated/ask-ai/",
         "/_authenticated/certificates/",
         "/_authenticated/climate-champions/",
+        "/_authenticated/climate-portfolio/",
         "/_authenticated/members/",
         "/_authenticated/minutes/",
         "/_authenticated/projects/",
@@ -1844,6 +1896,9 @@ export const routeTree = rootRoute
     },
     "/(auth)/forgot-password": {
       "filePath": "(auth)/forgot-password.lazy.tsx"
+    },
+    "/(auth)/reset-password": {
+      "filePath": "(auth)/reset-password.lazy.tsx"
     },
     "/(auth)/sign-up": {
       "filePath": "(auth)/sign-up.lazy.tsx"
@@ -1965,6 +2020,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/climate-champions/": {
       "filePath": "_authenticated/climate-champions/index.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/climate-portfolio/": {
+      "filePath": "_authenticated/climate-portfolio/index.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/members/": {

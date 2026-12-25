@@ -1,6 +1,8 @@
 import { IconArticle, IconHome, IconSettings } from '@tabler/icons-react'
 import {
   Activity,
+  Award,
+  BookUser,
   BrainCircuit,
   Briefcase,
   Calendar,
@@ -17,7 +19,6 @@ import {
   Trophy,
   User,
   UserCheck,
-  Award,
   Users,
 } from 'lucide-react'
 import type { NavGroup } from '../types'
@@ -153,7 +154,7 @@ export const sidebarMenus: NavGroup[] = [
             roles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.CONTENT_ADMIN],
           },
           {
-            title: 'Climate Champions',
+            title: 'Climate Practitioners',
             url: '/climate-champions',
             icon: Trophy,
             roles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.CONTENT_ADMIN],
@@ -196,6 +197,12 @@ export const generalSidebarData: NavGroup[] = [
         title: 'Blogs',
         url: '/blog/list',
         icon: Newspaper,
+        roles: [Roles.INDIVIDUAL],
+      },
+      {
+        title: 'Climate Portfolio',
+        url: '/climate-portfolio',
+        icon: BookUser,
         roles: [Roles.INDIVIDUAL],
       },
       {

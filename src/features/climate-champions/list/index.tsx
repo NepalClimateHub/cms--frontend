@@ -109,8 +109,8 @@ const ClimateChampionList = () => {
   return (
     <Main className='flex flex-col gap-4 pb-12 md:px-8'>
       <PageHeader
-        title='Climate Champions'
-        description='Manage Climate Champions'
+        title='Climate Practitioners'
+        description='Manage Climate Practitioners'
         actions={
           <Button
             onClick={() => {
@@ -253,7 +253,7 @@ const ClimateChampionList = () => {
           <div className='flex h-72 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 bg-muted/20'>
             <Trophy className='h-10 w-10 text-muted-foreground/60' />
             <div className='text-sm font-medium text-muted-foreground'>
-              No climate champions found.
+              No climate practitioners found.
             </div>
           </div>
         )}
