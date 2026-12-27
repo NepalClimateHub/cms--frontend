@@ -6,6 +6,7 @@ import {
   BrainCircuit,
   Briefcase,
   Calendar,
+  ClipboardCheck,
   Database,
   FileText,
   Home,
@@ -157,6 +158,12 @@ export const sidebarMenus: NavGroup[] = [
             title: 'Climate Practitioners',
             url: '/climate-champions',
             icon: Trophy,
+            roles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.CONTENT_ADMIN],
+          },
+          {
+            title: 'Portfolio Reviews',
+            url: '/climate-portfolio/reviews',
+            icon: ClipboardCheck,
             roles: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.CONTENT_ADMIN],
           },
           {
