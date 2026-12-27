@@ -48,6 +48,7 @@ import { Route as AuthenticatedProjectsIdImport } from './routes/_authenticated/
 import { Route as AuthenticatedMembersAddImport } from './routes/_authenticated/members/add'
 import { Route as AuthenticatedMembersIdImport } from './routes/_authenticated/members/$id'
 import { Route as AuthenticatedDashboardProfileImport } from './routes/_authenticated/dashboard/profile'
+import { Route as AuthenticatedClimatePortfolioReviewsImport } from './routes/_authenticated/climate-portfolio/reviews'
 import { Route as AuthenticatedClimateChampionsAddImport } from './routes/_authenticated/climate-champions/add'
 import { Route as AuthenticatedClimateChampionsIdImport } from './routes/_authenticated/climate-champions/$id'
 import { Route as AuthenticatedBlogListImport } from './routes/_authenticated/blog/list'
@@ -483,6 +484,13 @@ const AuthenticatedDashboardProfileRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
+const AuthenticatedClimatePortfolioReviewsRoute =
+  AuthenticatedClimatePortfolioReviewsImport.update({
+    id: '/climate-portfolio/reviews',
+    path: '/climate-portfolio/reviews',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+
 const AuthenticatedClimateChampionsAddRoute =
   AuthenticatedClimateChampionsAddImport.update({
     id: '/climate-champions/add',
@@ -784,6 +792,13 @@ declare module '@tanstack/react-router' {
       path: '/climate-champions/add'
       fullPath: '/climate-champions/add'
       preLoaderRoute: typeof AuthenticatedClimateChampionsAddImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
+    '/_authenticated/climate-portfolio/reviews': {
+      id: '/_authenticated/climate-portfolio/reviews'
+      path: '/climate-portfolio/reviews'
+      fullPath: '/climate-portfolio/reviews'
+      preLoaderRoute: typeof AuthenticatedClimatePortfolioReviewsImport
       parentRoute: typeof AuthenticatedRouteImport
     }
     '/_authenticated/dashboard/profile': {
@@ -1176,6 +1191,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBlogListRoute: typeof AuthenticatedBlogListRoute
   AuthenticatedClimateChampionsIdRoute: typeof AuthenticatedClimateChampionsIdRoute
   AuthenticatedClimateChampionsAddRoute: typeof AuthenticatedClimateChampionsAddRoute
+  AuthenticatedClimatePortfolioReviewsRoute: typeof AuthenticatedClimatePortfolioReviewsRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
   AuthenticatedMembersAddRoute: typeof AuthenticatedMembersAddRoute
@@ -1232,6 +1248,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBlogListRoute: AuthenticatedBlogListRoute,
   AuthenticatedClimateChampionsIdRoute: AuthenticatedClimateChampionsIdRoute,
   AuthenticatedClimateChampionsAddRoute: AuthenticatedClimateChampionsAddRoute,
+  AuthenticatedClimatePortfolioReviewsRoute:
+    AuthenticatedClimatePortfolioReviewsRoute,
   AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
   AuthenticatedMembersAddRoute: AuthenticatedMembersAddRoute,
@@ -1323,6 +1341,7 @@ export interface FileRoutesByFullPath {
   '/blog/list': typeof AuthenticatedBlogListRoute
   '/climate-champions/$id': typeof AuthenticatedClimateChampionsIdRoute
   '/climate-champions/add': typeof AuthenticatedClimateChampionsAddRoute
+  '/climate-portfolio/reviews': typeof AuthenticatedClimatePortfolioReviewsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/add': typeof AuthenticatedMembersAddRoute
@@ -1395,6 +1414,7 @@ export interface FileRoutesByTo {
   '/blog/list': typeof AuthenticatedBlogListRoute
   '/climate-champions/$id': typeof AuthenticatedClimateChampionsIdRoute
   '/climate-champions/add': typeof AuthenticatedClimateChampionsAddRoute
+  '/climate-portfolio/reviews': typeof AuthenticatedClimatePortfolioReviewsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/members/add': typeof AuthenticatedMembersAddRoute
@@ -1471,6 +1491,7 @@ export interface FileRoutesById {
   '/_authenticated/blog/list': typeof AuthenticatedBlogListRoute
   '/_authenticated/climate-champions/$id': typeof AuthenticatedClimateChampionsIdRoute
   '/_authenticated/climate-champions/add': typeof AuthenticatedClimateChampionsAddRoute
+  '/_authenticated/climate-portfolio/reviews': typeof AuthenticatedClimatePortfolioReviewsRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/members/add': typeof AuthenticatedMembersAddRoute
@@ -1546,6 +1567,7 @@ export interface FileRouteTypes {
     | '/blog/list'
     | '/climate-champions/$id'
     | '/climate-champions/add'
+    | '/climate-portfolio/reviews'
     | '/dashboard/profile'
     | '/members/$id'
     | '/members/add'
@@ -1617,6 +1639,7 @@ export interface FileRouteTypes {
     | '/blog/list'
     | '/climate-champions/$id'
     | '/climate-champions/add'
+    | '/climate-portfolio/reviews'
     | '/dashboard/profile'
     | '/members/$id'
     | '/members/add'
@@ -1691,6 +1714,7 @@ export interface FileRouteTypes {
     | '/_authenticated/blog/list'
     | '/_authenticated/climate-champions/$id'
     | '/_authenticated/climate-champions/add'
+    | '/_authenticated/climate-portfolio/reviews'
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/members/$id'
     | '/_authenticated/members/add'
@@ -1815,6 +1839,7 @@ export const routeTree = rootRoute
         "/_authenticated/blog/list",
         "/_authenticated/climate-champions/$id",
         "/_authenticated/climate-champions/add",
+        "/_authenticated/climate-portfolio/reviews",
         "/_authenticated/dashboard/profile",
         "/_authenticated/members/$id",
         "/_authenticated/members/add",
@@ -1940,6 +1965,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/climate-champions/add": {
       "filePath": "_authenticated/climate-champions/add.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/climate-portfolio/reviews": {
+      "filePath": "_authenticated/climate-portfolio/reviews.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/dashboard/profile": {
